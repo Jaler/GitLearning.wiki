@@ -1,0 +1,59 @@
+Create branch and switch to the new created branch.
+有时候我们希望在一个新的分支上做一些新feature的开发，如果成功则可以将新feature merge进来，如果失败或者不需要这些新feature则可以直接将其丢弃。
+所以当我们要开发一些新特性的适合通常会基于当前版本创建一个新分支，然后进行开发。
+Git创建新的branch的命令如下：
+git branch newBranchName
+创建完后，默认并不会切到新创建的branch上面，需要我们用下面的命令显示的切换到该branch:
+Git checkout newBranchName
+
+这两个命令也可以和成一个：git checkout –b newBranchName
+
+当做switch的时候，将会发生两个动作：将当前工作目录的文件更换成newBranch所指向的branch的文件，head指向新的branch，这样再做的所有改变都将是针对newBranch的。
+Why branch:
+假设你正在基于以前的代码开发一些新的feature, 突然prod环境发现一个bug需要你紧急修复，而此时你本地的代码里面有你新写的未测试完的一些代码，而你要基于以前的代码来fix bug,怎么办？
+利用branch,可以很好的解决这个问题，
+我们有一个release后的版本，放在branch master里面；
+现在需要开发一些新特性；则我们可以 创建一个新的branch, 然后基于这个新branch做开发；
+突然，prod发现一个严重的bug需要修复，我们马上切换会branch master, 然后基于master 再创建一个new branch bugFixBranch, 然后基于bugFixBranch做bug修复工作；
+如果这时候来了一个更严重，更紧急的bug怎么办？ 相信你已经可以迎刃而解了^_^
+Bug修复， 新特性开发谁都不会影响谁。
+
+当bug修复完或者新特性开发完成后，我们可以将它merge会master主分支：
+首先切回master branch:
+git checkout master
+git merge bugFixBranch
+至此 bugFixBranch已经被merge回master
+bugFixBranch已经没用了，我们可以删除它了： git branch –d bugFixBranch
+然后我们切回newFreatureBranch,继续新特性开发，等开发完成后准备将其合并会master.
+问题来了，master前面合并了bugFixBranch的代码，然后newFeatureBranch里面恰好也改动到了相同的代码，此时就会发生代码合并冲突，git不能确定应该保留谁。
+git merge iss53
+Auto-merging index.html
+CONFLICT (content): Merge conflict in index.html
+Automatic merge failed; fix conflicts and then commit the result.
+git status 命令可以查看哪些file不能被merge,(处于unmerged paths 下面)
+然后手工一一merge 冲突的文件，把冲突的文件解决掉后 再merge branch
+OK,至此bug fix, new feature 开发完成，并且成功merge回master branch
+
+现在我们再回顾一下branch都有哪些功能：
+创建branch: git branch newBranch   
+Merge branch: git branch merge branch
+
+当某个branch一但被merge后，那他基本就没用了，我们应该将它删除，但是好多时候我们可能就忘了去删除这个branch了。或者在新的branch上开发了一个新特性，但是忘了merge. 也不知道哪个可以删，哪个需要merge，乱了套了！
+别急，branch有命令帮我们擦屁股：
+显示当前所有的branch: git branch 
+加参数-v可以显示最后一次提交时添加的commit，帮我们更好的回忆那个branch都做了啥更改
+
+想知道哪些branch已经merge过了：git branch –merged
+这里显示的基本可以删掉了 by git branch –d 
+看看哪些还没merge: git branch –no-merged
+对于这些没merge的，我们有两种处理方式：
+1>	Merge 进来： git merge branchName
+2>	丢弃掉，git为了防止你误操作将汗水付之东流，当对未merge的branch执行git branch –d branchName 时会fail，提示你该branch还没merge，不能删除； 但如果你确定不要这些汗水了，那么可以强行删除 git branch –D branchName
+
+
+ 当然，任何东西都是有利必有弊，branch也不例外；当我们branch太多的时候，有一天自己也绕晕乎了，那些branch是要的，那些branch又是不要的. 所有我们使用branch也要适度。当然这里有好多人总结了在工作中的一些使用心得，得到一些比较能使工作更方便的使用方案。
+在这里我也总结一下我的使用经验：
+1》	有几个主分支，其他branch存活时间尽量短；因为日记一久我们就容易记不起那个做到哪了，哪个干嘛的，想做个开发，branch先得整理半天；
+2》	我们使用了两个主分支：一个是releaseBranch， 即这个分支上的代码是release完后的代码，只有下次再release,或者bug fix才会去修改它；还有一个就是devBranch，新功能开发都基于这个分支。
+
+因为生产环境上面的代码是基于releaseBranch的，所以一旦需要做hotFix，我们都可以基于releaseBranch来做分支进行fix; 开发新功能则基于devBranch.
